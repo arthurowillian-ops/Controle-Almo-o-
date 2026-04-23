@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Refeição BR3</title>
+    <style>
+        :root {
+            --primary-green: #1b4332;
+            --light-green: #2d6a4f;
+            --accent-green: #52b788;
+            --bg-light: #f8f9fa;
+            --border-color: #dee2e6;
+            --danger-red: #c1121f;
+        }
+
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg-light); margin: 0; color: #333; }
+        
+        #login-screen {
+            display: flex; align-items: center; justify-content: center;
+            height: 100vh; background: linear-gradient(135deg, var(--primary-green), #081c15);
+        }
+        .login-card {
+            background: white; padding: 2.5rem; border-radius: 15px; box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+            text-align: center; width: 350px; border-top: 5px solid var(--accent-green);
+        }
+        .login-card h2 { color: var(--primary-green); margin-bottom: 20px; }
+        .login-card input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+        .login-card button { 
+            width: 100%; padding: 12px; background: var(--primary-green); color: white; 
+            border: none; border-radius: 8px; cursor: pointer; font-weight: bold; margin-top: 10px;
+        }
+
+        #main-system { display: none; }
+        header { 
+            background: var(--primary-green); color: white; padding: 0.8rem 2rem; 
+            display: flex; justify-content: space-between; align-items: center; 
+        }
+        
+        .header-controls { display: flex; align-items: center; gap: 20px; }
+        .btn-reset-all {
+            background: var(--danger-red); color: white; border: none; padding: 6px 12px;
+            border-radius: 4px; cursor: pointer; font-size: 0.75rem; font-weight: bold;
+            transition: 0.3s; text-transform: uppercase;
+        }
+
+        nav { background: #e9ecef; display: flex; border-bottom: 1px solid var(--border-color); }
+        .tab-btn {
+            padding: 12px 25px; border: none; background: none; cursor: pointer;
+            font-weight: 600; color: #495057; border-right: 1px solid var(--border-color);
+        }
+        .tab-btn.active { background: white; color: var(--primary-green); border-bottom: 3px solid var(--primary-green); }
+
+        .container { padding: 20px; max-width: 1200px; margin: auto; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .excel-container { 
+            background: white; border: 1px solid #ccc; border-radius: 4px; 
+            overflow-y: auto; max-height: 550px; margin-top: 15px;
+        }
+        .excel-table { width: 100%; border-collapse: collapse; }
+        .excel-table th { 
+            position: sticky; top: 0; background: #f1f3f5; border: 1px solid var(--border-color); 
+            padding: 10px; text-align: left; color: var(--primary-green); z-index: 10;
+        }
+        .excel-table td { border: 1px solid var(--border-color); padding: 0; }
+        .excel-table input { width: 100%; border: none; padding: 10px; outline: none; box-sizing: border-box; background: transparent; }
+        .excel-table input:focus { background: #f0fff4; }
+
+        .btn-save { background: var(--primary-green); color: white; padding: 12px 24px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .btn-export { background: #217346; color: white; padding: 10px 18px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; margin-left: auto; }
+        
+        .config-bar { display: flex; gap: 20px; align-items: center; background: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #ddd; }
+        .summary-group { display: flex; gap: 15px; margin-top: 20px; }
+        .card { background: white; padding: 15px; border-radius: 8px; flex: 1; border-left: 5px solid var(--primary-green); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .card small { color: #666; font-size: 0.75rem; text-transform: uppercase; display: block; }
+        .card div { font-size: 1.4rem; font-weight: bold; color: var(--primary-green); }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-card">
+            <h2>CONTROLE BR3</h2>
+            <input type="text" id="user" placeholder="Usuário">
+            <input type="password" id="pass" placeholder="Senha">
+            <button onclick="autenticar()">ENTRAR NO SISTEMA</button>
+            <div id="login-msg"></div>
+        </div>
+    </div>
+
+    <div id="main-system">
+        <header>
+            <strong>CONTROLE DE REFEIÇÃO BR3</strong>
+            <div class="header-controls">
+                <span>Painel Administrativo</span>
+                <button class="btn-reset-all" onclick="resetTotalSistema()">⚠️ Resetar Sistema</button>
+            </div>
+        </header>
+
+        <nav>
+            <button class="tab-btn active" onclick="openTab(event, 'aba-database')">DATABASE</button>
+            <button class="tab-btn" onclick="openTab(event, 'aba-controle-diario')">CONTROLE DIÁRIO</button>
+            <button class="tab-btn" onclick="openTab(event, 'aba-custo')">CUSTO</button>
+            <button class="tab-btn" onclick="openTab(event, 'aba-mensal')">FECHAMENTO MENSAL</button>
+        </nav>
+
+        <div class="container">
+            <div id="aba-database" class="tab-content active">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h3>Database de Funcionários</h3>
+                    <button class="btn-save" onclick="salvarDB()">💾 SALVAR DATABASE</button>
+                </div>
+                <div class="excel-container">
+                    <table class="excel-table">
+                        <thead><tr><th style="width:20%">CÓDIGO</th><th>NOME COMPLETO</th></tr></thead>
+                        <tbody id="body-db"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="aba-controle-diario" class="tab-content">
+                <div class="config-bar">
+                    Data: <input type="date" id="data-dia" onchange="verificarData()">
+                    Custo Colab: <input type="number" id="v-colab" step="0.01" style="width:90px">
+                    Custo Empresa: <input type="number" id="v-emp" step="0.01" style="width:90px">
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h3>Lançamento do Dia</h3>
+                    <button class="btn-save" onclick="salvarDia()">✅ PROCESSAR E SALVAR DIA</button>
+                </div>
+                <div class="excel-container">
+                    <table class="excel-table">
+                        <thead><tr><th style="width:20%">CÓDIGO</th><th>NOME DO COLABORADOR</th></tr></thead>
+                        <tbody id="body-daily"></tbody>
+                    </table>
+                </div>
+                <div class="summary-group">
+                    <div class="card"><small>Total Almoços</small><div id="r-qtd">0</div></div>
+                    <div class="card"><small>Desconto Colab</small><div id="r-colab">R$ 0,00</div></div>
+                    <div class="card"><small>Custo Empresa</small><div id="r-emp">R$ 0,00</div></div>
+                </div>
+            </div>
+
+            <div id="aba-custo" class="tab-content">
+                <h3>Histórico (Ordem Alfabética)</h3>
+                <div class="excel-container">
+                    <table class="excel-table">
+                        <thead><tr><th>NOME</th><th>DATA</th><th>CÓDIGO</th><th>V. COLAB</th><th>V. EMPRESA</th></tr></thead>
+                        <tbody id="body-hist"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="aba-mensal" class="tab-content">
+                <div class="config-bar">
+                    Mês: <input type="month" id="filtro-mes" onchange="gerarMensal()">
+                    <button class="btn-export" onclick="exportarExcel()">📥 EXCEL</button>
+                </div>
+                <h3>Consolidado Mensal (A-Z)</h3>
+                <div class="excel-container">
+                    <table class="excel-table" id="tabela-mensal-extracao">
+                        <thead><tr><th>CÓDIGO</th><th>NOME</th><th>QTD</th><th>TOTAL DESC.</th><th>TOTAL EMP.</th></tr></thead>
+                        <tbody id="body-mensal"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let historico = JSON.parse(localStorage.getItem('br3_hist_v2') || '[]');
+
+        function autenticar() {
+            const u = document.getElementById('user').value;
+            const s = document.getElementById('pass').value;
+            if(u === 'admin' && s === 'admin') {
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('main-system').style.display = 'block';
+                init();
+            } else {
+                alert("Login incorreto");
+            }
+        }
+
+        function init() {
+            renderRows('body-db', 1000);
+            renderRows('body-daily', 200);
+            document.getElementById('data-dia').value = new Date().toISOString().split('T')[0];
+            document.getElementById('v-colab').value = localStorage.getItem('vC') || '3.25';
+            document.getElementById('v-emp').value = localStorage.getItem('vE') || '16.23';
+            setupPaste();
+            carregarDB();
+            verificarData();
+        }
+
+        function resetTotalSistema() {
+            if(confirm("LIMPAR TUDO? Isso não pode ser desfeito.")) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+
+        function renderRows(id, num) {
+            const tbody = document.getElementById(id);
+            tbody.innerHTML = '';
+            for(let i=0; i<num; i++) {
+                tbody.innerHTML += `<tr><td><input type="text" class="c-code"></td><td><input type="text" class="c-name"></td></tr>`;
+            }
+        }
+
+        function setupPaste() {
+            document.addEventListener('paste', (e) => {
+                if(e.target.tagName === 'INPUT') {
+                    e.preventDefault();
+                    const text = e.clipboardData.getData('text');
+                    const rows = text.trim().split('\n');
+                    const inputs = Array.from(e.target.closest('tbody').querySelectorAll('input'));
+                    let idx = inputs.indexOf(e.target);
+                    rows.forEach(r => {
+                        r.split('\t').forEach(v => { if(inputs[idx]) inputs[idx++].value = v.trim(); });
+                    });
+                }
+            });
+        }
+
+        function salvarDia() {
+            const data = document.getElementById('data-dia').value;
+            const pC = parseFloat(document.getElementById('v-colab').value);
+            const pE = parseFloat(document.getElementById('v-emp').value);
+            const rows = document.querySelectorAll('#body-daily tr');
+            
+            let temporario = [];
+            let codigosVistos = new Set();
+            let erroDuplicidade = false;
+
+            rows.forEach(r => {
+                const code = r.querySelector('.c-code').value.trim();
+                const name = r.querySelector('.c-name').value.trim();
+                
+                if(code !== "") {
+                    if(codigosVistos.has(code)) {
+                        erroDuplicidade = true;
+                        alert(`ERRO: O código ${code} (${name}) aparece duas vezes na lista de hoje! Corrija antes de salvar.`);
+                    }
+                    codigosVistos.add(code);
+                    temporario.push({ data, code, name, pC, pE });
+                }
+            });
+
+            if(erroDuplicidade) return; // Interrompe o salvamento
+
+            if(temporario.length === 0) return alert("Nenhum dado para salvar.");
+
+            // Remove o que já existia nessa data e adiciona o novo
+            historico = historico.filter(h => h.data !== data);
+            historico = [...historico, ...temporario];
+            
+            localStorage.setItem('br3_hist_v2', JSON.stringify(historico));
+            localStorage.setItem('vC', pC); localStorage.setItem('vE', pE);
+            
+            atualizarCards(temporario.length, pC, pE);
+            alert("Dia salvo com sucesso!");
+        }
+
+        function carregarHistTotal() {
+            const tbody = document.getElementById('body-hist');
+            // ORDEM ALFABÉTICA NO HISTÓRICO
+            const ordenado = [...historico].sort((a, b) => a.name.localeCompare(b.name));
+            tbody.innerHTML = ordenado.map(h => `
+                <tr>
+                    <td>${h.name}</td><td>${h.data}</td><td>${h.code}</td>
+                    <td>R$ ${h.pC.toFixed(2)}</td><td>R$ ${h.pE.toFixed(2)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function gerarMensal() {
+            const mesSel = document.getElementById('filtro-mes').value;
+            const resumo = {};
+            const dadosMes = historico.filter(h => h.data.startsWith(mesSel));
+            
+            dadosMes.forEach(h => {
+                if(!resumo[h.code]) resumo[h.code] = { nome: h.name, qtd: 0, totalC: 0, totalE: 0 };
+                resumo[h.code].qtd += 1;
+                resumo[h.code].totalC += h.pC;
+                resumo[h.code].totalE += h.pE;
+            });
+
+            // TRANSFORMA EM ARRAY E ORDENA POR NOME (A-Z)
+            const listaOrdenada = Object.values(resumo).sort((a, b) => a.nome.localeCompare(b.nome));
+
+            const tbody = document.getElementById('body-mensal');
+            tbody.innerHTML = listaOrdenada.map(f => `
+                <tr>
+                    <td>-</td> 
+                    <td>${f.nome}</td>
+                    <td style="text-align:center">${f.qtd}</td>
+                    <td style="color:#c00">R$ ${f.totalC.toFixed(2)}</td>
+                    <td>R$ ${f.totalE.toFixed(2)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function verificarData() {
+            const dataSel = document.getElementById('data-dia').value;
+            const inputs = document.querySelectorAll('#body-daily input');
+            inputs.forEach(i => i.value = '');
+            const doDia = historico.filter(h => h.data === dataSel);
+            let idx = 0;
+            doDia.forEach(reg => {
+                if(inputs[idx]) inputs[idx++].value = reg.code;
+                if(inputs[idx]) inputs[idx++].value = reg.name;
+            });
+            atualizarCards(doDia.length, parseFloat(document.getElementById('v-colab').value), parseFloat(document.getElementById('v-emp').value));
+        }
+
+        function atualizarCards(q, c, e) {
+            document.getElementById('r-qtd').innerText = q;
+            document.getElementById('r-colab').innerText = `R$ ${(q * c).toFixed(2)}`;
+            document.getElementById('r-emp').innerText = `R$ ${(q * e).toFixed(2)}`;
+        }
+
+        function salvarDB() {
+            const inputs = Array.from(document.querySelectorAll('#body-db input')).map(i => i.value.trim());
+            localStorage.setItem('br3_db_v2', JSON.stringify(inputs));
+            alert("Database salva!");
+        }
+
+        function carregarDB() {
+            const dados = JSON.parse(localStorage.getItem('br3_db_v2') || '[]');
+            const inputs = document.querySelectorAll('#body-db input');
+            dados.forEach((val, i) => { if(inputs[i]) inputs[i].value = val; });
+        }
+
+        function openTab(evt, name) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(name).classList.add('active');
+            evt.currentTarget.classList.add('active');
+            if(name === 'aba-custo') carregarHistTotal();
+        }
+
+        function exportarExcel() {
+            const mes = document.getElementById('filtro-mes').value;
+            if(!mes) return alert("Selecione um mês!");
+            const tabela = document.getElementById('tabela-mensal-extracao');
+            let csv = "\uFEFF";
+            tabela.querySelectorAll("tr").forEach(tr => {
+                let row = [];
+                tr.querySelectorAll("th, td").forEach(td => row.push(`"${td.innerText.replace("R$ ","")}"`));
+                csv += row.join(";") + "\n";
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `Fechamento_BR3_${mes}.csv`;
+            link.click();
+        }
+    </script>
+</body>
+</html>
